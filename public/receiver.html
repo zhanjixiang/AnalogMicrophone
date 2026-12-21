@@ -44,10 +44,13 @@
                 <small id="btn-hint">点击开始接收手机的声音</small>
             </div>
             <div class="stats">
+                <div class="stat primary"><b id="stat-total">--</b><span>合计延迟</span></div>
                 <div class="stat"><b id="stat-buffer">--</b><span>缓冲</span></div>
-                <div class="stat"><b id="stat-underrun">0</b><span>断流次数</span></div>
+                <div class="stat"><b id="stat-output">--</b><span>输出延迟</span></div>
                 <div class="stat"><b id="stat-latency">--</b><span>网络延迟</span></div>
+                <div class="stat"><b id="stat-underrun">0</b><span>断流次数</span></div>
             </div>
+            <p class="hint stats-note">合计 = 缓冲 + 浏览器输出延迟（baseLatency + outputLatency），不含手机采集、网络和扬声器传播。</p>
             <div class="row record-row">
                 <button id="record-btn" class="btn shrink" type="button" disabled>● 录制为 WAV</button>
                 <span class="hint" id="record-info">未录制</span>

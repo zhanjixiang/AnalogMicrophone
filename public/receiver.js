@@ -20,6 +20,8 @@
         roomCode: $('room-code'),
         senderUrl: $('sender-url'),
         statBuffer: $('stat-buffer'),
+        statOutput: $('stat-output'),
+        statTotal: $('stat-total'),
         statUnderrun: $('stat-underrun'),
         statLatency: $('stat-latency'),
         recordBtn: $('record-btn'),
@@ -352,13 +354,16 @@
         }, delay);
     }
 
+    function pingNow() {
+        if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+            state.ws.send(JSON.stringify({ type: 'ping', t: performance.now() }));
+        }
+    }
+
     function startPing() {
         stopPing();
-        state.pingTimer = setInterval(function () {
-            if (state.ws && state.ws.readyState === WebSocket.OPEN) {
-                state.ws.send(JSON.stringify({ type: 'ping', t: performance.now() }));
-            }
-        }, 5000);
+        pingNow();
+        state.pingTimer = setInterval(pingNow, 5000);
     }
 
     function stopPing() {
@@ -507,6 +512,26 @@
         }
     }
 
+    function contextOutputMs(ctx) {
+        if (!ctx) return { base: 0, output: 0 };
+        var base = typeof ctx.baseLatency === 'number' && isFinite(ctx.baseLatency) ? ctx.baseLatency : 0;
+        var out = typeof ctx.outputLatency === 'number' && isFinite(ctx.outputLatency) ? ctx.outputLatency : 0;
+        return { base: base * 1000, output: out * 1000 };
+    }
+
+    /** 更新延迟分解：缓冲（抖动缓冲水位）+ 输出（baseLatency + outputLatency） */
+    function updateLatency(bufferedMs, underruns) {
+        var parts = contextOutputMs(state.ctx);
+        var outputMs = parts.base + parts.output;
+        var totalMs = bufferedMs + outputMs;
+
+        el.statBuffer.textContent = Math.round(bufferedMs) + ' ms';
+        el.statOutput.textContent = Math.round(outputMs) + ' ms';
+        el.statOutput.title = 'baseLatency ' + parts.base.toFixed(1) + ' ms + outputLatency ' + parts.output.toFixed(1) + ' ms';
+        el.statTotal.textContent = Math.round(totalMs) + ' ms';
+        if (typeof underruns === 'number') el.statUnderrun.textContent = String(underruns);
+    }
+
     async function start() {
         if (!window.isSecureContext) {
             showSecureHint();
@@ -553,8 +578,7 @@
             node.port.onmessage = function (event) {
                 var data = event.data;
                 if (!data || data.type !== 'stats') return;
-                el.statBuffer.textContent = Math.round(data.bufferedMs) + ' ms';
-                el.statUnderrun.textContent = String(data.underruns);
+                updateLatency(data.bufferedMs, data.underruns);
             };
 
             await routeOutput(analyser);
@@ -607,7 +631,11 @@
         updateRunningUI(false);
         setStatus('已停止', null);
         el.statBuffer.textContent = '--';
+        el.statOutput.textContent = '--';
+        el.statOutput.title = '';
+        el.statTotal.textContent = '--';
         el.statLatency.textContent = '--';
+        state.rtt = null;
     }
 
     function updateRunningUI(running) {

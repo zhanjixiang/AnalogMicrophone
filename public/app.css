@@ -376,6 +376,18 @@ body {
     color: var(--muted);
 }
 
+.stat.primary {
+    border-color: rgba(52, 211, 153, 0.35);
+}
+
+.stat.primary b {
+    color: var(--green);
+}
+
+.stats-note {
+    margin-top: 8px;
+}
+
 .record-row {
     margin-top: 12px;
 }
